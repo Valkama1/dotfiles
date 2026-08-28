@@ -27,3 +27,11 @@ eval "$(zoxide init zsh)"
 alias ll="eza -la --icons"
 alias h="start-hyprland"
 alias f="cd /home/felix/fantasy/ && sudo ./fantasy.earthbound.out"
+
+function y() {
+	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+	command yazi "$@" --cwd-file="$tmp"
+	IFS= read -r -d '' cwd < "$tmp"
+	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd" || builtin true
+	command rm -f -- "$tmp"
+}

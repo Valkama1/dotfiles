@@ -23,7 +23,4 @@ rules = [
 
   # Images → imv
   { mime = "image/*", use = "image" },
-
-  # Fallback (anything else)
-  { name = "*", use = "open" },
 ]
