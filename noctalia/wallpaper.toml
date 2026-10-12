@@ -1,0 +1,7 @@
+# Carried over from v4 (settings.json: wallpaper.directory / fillMode).
+# Not part of the original plan, but without it `[theme] source = "wallpaper"`
+# generates the whole palette from Noctalia's stock wallpaper.
+[wallpaper]
+enabled   = true
+directory = "~/Pictures/Wallpapers"
+fill_mode = "crop"

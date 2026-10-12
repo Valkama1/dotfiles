@@ -1,0 +1,148 @@
+---@module 'hl'
+-- Window, workspace and layer rules.
+-- https://wiki.hypr.land/Configuring/Basics/Window-Rules/
+-- https://wiki.hypr.land/Configuring/Basics/Workspace-Rules/
+
+--- Compositor behaviour -----------------------------------------------------
+
+hl.window_rule({
+    name           = "suppress-maximize-events",
+    match          = { class = ".*" },
+    suppress_event = "maximize",
+})
+
+-- Empty-class, empty-title XWayland surfaces are drag placeholders; focusing
+-- them breaks drag-and-drop out of XWayland apps.
+hl.window_rule({
+    name  = "fix-xwayland-drags",
+    match = {
+        class      = "^$",
+        title      = "^$",
+        xwayland   = true,
+        float      = true,
+        fullscreen = false,
+        pin        = false,
+    },
+    no_focus = true,
+})
+
+--- Noctalia ----------------------------------------------------------------
+
+-- Blur every Noctalia layer surface, and disable Hyprland's own layer
+-- animations for them so they do not fight Noctalia's animations.
+-- Namespace list from the Noctalia v5 Hyprland compositor-settings doc.
+hl.layer_rule({
+    name  = "noctalia",
+    match = {
+        namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$",
+    },
+    no_anim      = true,
+    ignore_alpha = 0.5,
+    blur         = true,
+    blur_popups  = true,
+})
+
+hl.window_rule({
+    name  = "noctalia-settings",
+    match = { class = "dev.noctalia.Noctalia" },
+    float = true,
+    size  = { 1080, 920 },
+})
+
+--- Applications ------------------------------------------------------------
+
+hl.window_rule({
+    name  = "move-hyprland-run",
+    match = { class = "hyprland-run" },
+    float = true,
+    move  = { 20, "monitor_h-120" },
+})
+
+-- Omega overlay one-liners compile to a randomised *.out binary name.
+hl.window_rule({
+    name  = "omega-overlay",
+    match = { class = "^(.*\\.out.*)$" },
+    float            = true,
+    pin              = true,
+    no_blur          = true,
+    no_shadow        = true,
+    no_anim          = true,
+    border_size      = 0,
+    rounding         = 0,
+    opaque           = false,
+    no_focus         = true,
+    no_initial_focus = true,
+    suppress_event   = "maximize",
+})
+
+-- Keep cs2 tiled so it cannot bury the overlay above it.
+hl.window_rule({
+    name  = "cs2-game-rules",
+    match = { class = "^(cs2)$" },
+    tile             = true,
+    fullscreen_state = "0 0",
+    suppress_event   = "fullscreen maximize activate activatefocus",
+})
+
+hl.window_rule({
+    name  = "seenmate",
+    match = { class = "^(SeenMate)$" },
+    float             = true,
+    size              = { 400, 400 },
+    move              = { 550, 35 },
+    keep_aspect_ratio = true,
+    no_blur           = true,
+    decorate          = false,
+    pin               = true,
+})
+
+hl.window_rule({
+    name  = "seenmate-dashboard",
+    match = { class = "^(seenmate_dashboard)$" },
+    float            = true,
+    workspace        = 10,
+    no_focus         = true,
+    no_initial_focus = true,
+})
+
+--- Quality of life ---------------------------------------------------------
+
+hl.window_rule({
+    name  = "pip-float",
+    match = { title = "Picture-in-Picture" },
+    float = true,
+    pin   = true,
+})
+
+hl.window_rule({
+    name   = "polkit-float",
+    match  = { class = "polkit-.*" },
+    float  = true,
+    center = true,
+})
+
+for _, title in ipairs({ "Open File", "Save As" }) do
+    hl.window_rule({
+        name  = "dialog-float-" .. title:lower():gsub("%s+", "-"),
+        match = { title = title },
+        float = true,
+    })
+end
+
+--- Smart gaps --------------------------------------------------------------
+-- No gaps or borders when a workspace holds a single tiled or fullscreen window.
+
+for _, workspace in ipairs({ "w[tv1]", "f[1]" }) do
+    hl.workspace_rule({
+        workspace = workspace,
+        gaps_out  = 0,
+        gaps_in   = 0,
+    })
+
+    hl.window_rule({
+        name        = "smart-gaps-" .. workspace:gsub("[%[%]]", ""),
+        match       = { workspace = workspace },
+        border_size = 0,
+        rounding    = 0,
+    })
+end

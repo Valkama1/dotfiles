@@ -1,0 +1,16 @@
+[shell]
+font_family        = "Lato"
+clipboard_enabled  = true
+polkit_agent       = true
+avatar_path        = "~/Documents/avatar.jpg"
+
+[shell.screenshot]
+# Print binds to `noctalia msg screenshot-region`; this policy decides what
+# happens to the capture. The annotate path stays a separate script because
+# pipe_to_command is global, not per-invocation.
+save_to_file      = true
+directory         = "~/Pictures/Screenshots"
+copy_to_clipboard = true
+freeze_screen     = true
+show_cursor       = false
+pipe_to_command   = false

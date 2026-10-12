@@ -1,0 +1,23 @@
+[plugins]
+# Community plugins are third-party Luau. Vetted 2026-10-12 (read the source
+# from noctalia-dev/community-plugins before enabling):
+#   yuuto/arch-updater   2.0.3  pacman/AUR/flatpak update check + Arch news +
+#                               "running kernel no longer on disk" flag.
+#                               Terminal mode (default) uses sudo in a terminal;
+#                               the optional polkit keep-auth rule is opt-in.
+#   3ri4ng0ld/ip-monitor 0.0.1  runs only `ip -4 -o addr show` / `ip route show`.
+# Runtime enable state also lives in plugins.json (noctalia msg plugins enable).
+enabled     = ["felix/hires", "yuuto/arch-updater", "3ri4ng0ld/ip-monitor"]   # felix/hires is local: ~/.local/share/noctalia/plugins/hires
+auto_update = "all"
+
+[[plugins.source]]
+name     = "official"
+kind     = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled  = true
+
+[[plugins.source]]
+name     = "community"
+kind     = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled  = true

@@ -1,0 +1,13 @@
+[hooks]
+
+# Publish the wallpaper for the SDDM greeter, which cannot read $HOME.
+wallpaper_changed = "~/.config/noctalia/hooks/sddm-wallpaper.sh"
+# Pause playback on lock, and wake the displays on unlock. Hyprland's own
+# dpms state and Noctalia's lock are independent, so this bridges them.
+session_locked = [
+  "playerctl pause",
+]
+
+session_unlocked = [
+  "noctalia msg dpms-on",
+]

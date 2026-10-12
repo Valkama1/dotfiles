@@ -1,0 +1,16 @@
+# Noctalia entry config. Hand-written layer; the GUI writes its own overrides
+# to ~/.local/state/noctalia/settings.toml, which loads after this and wins.
+#
+# Every *.toml in this directory autoloads alphabetically. The explicit
+# [include] below only pulls in the templates/ subdirectory, which autoload
+# does not reach.
+
+[include]
+files = [
+  "templates/",
+]
+
+[theme]
+mode             = "dark"
+source           = "wallpaper"
+wallpaper_scheme = "vibrant"

@@ -1,0 +1,41 @@
+[bar]
+order = ["default"]
+
+# Layout carried over from the v4 setup (v4 ids on the left, v5 on the right):
+#   SystemMonitor -> sysmon      MediaMini -> media       Workspace -> workspaces
+#   Clock -> clock               Tray -> tray             Battery -> battery
+#   ControlCenter -> control-center
+# The two v4 QML plugins (ip-monitor, arch-updater) have no v5 equivalent;
+# see plugins.toml.
+[bar.default]
+position           = "top"
+enabled            = true
+thickness          = 34
+reserve_space      = true
+radius             = 12
+capsule            = true
+background_opacity = 0.93
+
+start  = ["sysmon", "media", "hires"]
+center = ["workspaces"]
+end    = ["ip-monitor", "arch-updater", "clock", "tray", "battery", "control-center"]
+
+# The laptop panel is 2.8K at 1.5x; nudge the bar down slightly so it matches
+# the desk monitors optically.
+[bar.default.monitor.edp1]
+match     = "eDP-1"
+thickness = 30
+
+# Sample rate / bit depth of what is playing; red = PipeWire is resampling.
+# Local plugin: ~/.local/share/noctalia/plugins/hires
+[widget.hires]
+type = "felix/hires:bar"
+
+[widget.arch-updater]
+type          = "yuuto/arch-updater:widget"
+hide_on_empty = true
+
+[widget.ip-monitor]
+type  = "3ri4ng0ld/ip-monitor:widget"
+mode  = "interface"
+iface = "enp16s0"

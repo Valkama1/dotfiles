@@ -1,0 +1,38 @@
+[theme.templates]
+enable_builtin_templates   = true
+enable_community_templates = true
+
+# Only apps actually installed on this machine. Ids are the ones
+# `noctalia theme --list-templates` prints, not v4's catalogue names.
+builtin_ids   = ["cava", "gtk3", "gtk4", "kcolorscheme", "kitty", "qt", "starship"]
+community_ids = ["discord", "hyprtoolkit", "spicetify", "yazi", "zed", "zen-browser"]
+
+# Renders the live palette into a Lua table Hyprland can load, then reloads
+# the compositor so borders follow the wallpaper. The built-in `hyprland`
+# template is deliberately not enabled: it emits hyprlang, deprecated since
+# 0.55.
+[theme.templates.user.hyprland]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/hyprland-colors.lua"
+output_path = "$XDG_CONFIG_HOME/hypr/theme/noctalia.lua"
+post_hook   = "hyprctl reload"
+
+# Renders the live palette into the INI the SDDM theme reads through its
+# Themes/noctalia.conf symlink. No post_hook: the greeter reads the file fresh
+# at every login, so there is nothing to reload.
+[theme.templates.user.sddm]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/sddm-theme.conf"
+output_path = "/var/lib/sddm-noctalia/theme.conf"
+
+# Renders the live palette (surface/primary/error) to JSON; the post_hook converts it to Glance's HSL theme
+# and copies it to docker-host (/srv/glance/config/theme.yml), where Glance auto-reloads. Hook runs detached.
+[theme.templates.user.glance]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/glance-theme.json"
+output_path = "$XDG_CONFIG_HOME/noctalia/generated/glance-theme.json"
+post_hook   = "/home/felix/.config/noctalia/hooks/glance-theme.sh"
+
+# Renders the live palette to JSON; the post_hook pushes it (after 2 quiet minutes, contrast-fixed)
+# to valkama.dev, where theme-gate on the VPS turns it into /theme.css. Source: ~/projects/portfolio/deploy/theme/.
+[theme.templates.user.valkama]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/valkama-theme.json"
+output_path = "$XDG_CONFIG_HOME/noctalia/generated/valkama-theme.json"
+post_hook   = "/home/felix/.config/noctalia/hooks/valkama-theme.sh"

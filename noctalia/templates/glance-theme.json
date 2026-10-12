@@ -1,0 +1,6 @@
+{
+  "surface": "{{ colors.surface.default.hex }}",
+  "primary": "{{ colors.primary.default.hex }}",
+  "error": "{{ colors.error.default.hex }}",
+  "on_surface": "{{ colors.on_surface.default.hex }}"
+}
