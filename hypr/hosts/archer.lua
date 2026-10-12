@@ -1,7 +1,8 @@
 -- Monitor profiles for "archer" (the desktop).
 -- Selected by ~/.config/hypr/lib/monitors.lua; switched by
--- ~/.config/hypr/scripts/monitor-toggle.sh.
-return {
+-- ~/.config/hypr/scripts/monitor-toggle.sh (gaming <-> tv) and
+-- ~/.config/hypr/scripts/movie.sh (tv -> movie -> tv around mpv).
+local host = {
     default_profile = "gaming",
 
     profiles = {
@@ -58,3 +59,22 @@ return {
         },
     },
 }
+
+-- movie: the tv profile with a 10-bit swapchain. aquamarine derives the HDMI
+-- link depth from whatever buffer is on the display plane, so a 10-bit HDR
+-- player composited into an 8-bit desktop goes out as 8-bit PQ (banding), and
+-- a 10-bit buffer scanned out next to an 8-bit desktop flips the link depth on
+-- every popup (modeset = screen flash). With both sides at 10 bits nothing
+-- flips. SDR games in this profile would flip it the other way, so it is only
+-- entered around playback (scripts/movie.sh) or by hand (SUPER+SHIFT+F10) for
+-- HDR games. cm stays "srgb": the desktop is sRGB, HDR is still on demand.
+local movie = { vrr = 0, ui_scale = host.profiles.tv.ui_scale }
+for _, spec in ipairs(host.profiles.tv) do
+    local copy = {}
+    for k, v in pairs(spec) do copy[k] = v end
+    if copy.output == "HDMI-A-1" then copy.bitdepth = 10 end
+    movie[#movie + 1] = copy
+end
+host.profiles.movie = movie
+
+return host

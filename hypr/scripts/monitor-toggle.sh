@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Switch the desktop's monitor profile, and route audio to match.
 #
-#   monitor-toggle.sh            toggle: gaming <-> tv
-#   monitor-toggle.sh <profile>  jump straight to that profile
+#   monitor-toggle.sh            toggle: gaming <-> tv (movie counts as tv)
+#   monitor-toggle.sh <profile>  jump straight to that profile (gaming|tv|movie)
 #
 # Repeat presses: a switch holds a lock for its whole run, and a press that
 # arrives while one is in flight is dropped. A second toggle press within
@@ -48,13 +48,15 @@ fi
 
 current="gaming"
 [[ -r "$state_file" ]] && current="$(<"$state_file")"
+cycle_from="$current"
+[[ "$current" == movie ]] && cycle_from="tv"   # movie is the TV with a 10-bit swapchain
 
 if [[ $# -ge 1 ]]; then
     next="$1"
 else
     next="${CYCLE[0]}"
     for i in "${!CYCLE[@]}"; do
-        if [[ "${CYCLE[$i]}" == "$current" ]]; then
+        if [[ "${CYCLE[$i]}" == "$cycle_from" ]]; then
             next="${CYCLE[$(( (i + 1) % ${#CYCLE[@]} ))]}"
             break
         fi
@@ -75,6 +77,7 @@ printf '%s\n' "$next" > "$state_file"
 # Say so before the modeset: the TV shows nothing for a few seconds after it.
 case "$next" in
     tv)     notify-send -a "Monitors" -t 6000 "Switching to the TV" "Takes a few seconds to resync. Don't press again." ;;
+    movie)  notify-send -a "Monitors" -t 6000 "Switching to the TV (10-bit)" "Takes a few seconds to resync. Don't press again." ;;
     gaming) notify-send -a "Monitors" -t 4000 "Switching to the desk" "DP-2 + HDMI-A-2." ;;
     *)      notify-send -a "Monitors" -t 4000 "Switching to $next" ;;
 esac
@@ -169,7 +172,7 @@ avr_follow() {
         echo $BASHPID > "$pidf"
         local announced=0
         for _ in $(seq 1 600); do
-            case "$(<"$state_file")" in tv) ;; *) break ;; esac
+            case "$(<"$state_file")" in tv|movie) ;; *) break ;; esac
             if AVR_WAIT=1 avr_awake && timeout 5 pactl list short sinks 2>/dev/null | grep -q "$AVR_SINK" \
                && [[ "$(timeout 5 pactl get-default-sink 2>/dev/null)" != "$AVR_SINK" ]]; then
                 if set_default "$AVR_SINK" && [[ $announced == 0 ]]; then
@@ -199,7 +202,7 @@ audio_to_avr() {
 }
 
 case "$next" in
-    tv)       audio_to_avr ;;
+    tv|movie) audio_to_avr ;;
     *)        stop_follow; audio_to_desk ;;
 esac
 set -e
@@ -208,5 +211,6 @@ set -e
 case "$next" in
     gaming) notify-send -a "Monitors" "Desk setup"      "DP-2 + HDMI-A-2. Audio: iBasso." ;;
     tv)     notify-send -a "Monitors" "Couch setup"     "TV only. Audio: Marantz." ;;
+    movie)  notify-send -a "Monitors" "Movie setup"     "TV only, 10-bit. Audio: Marantz." ;;
     *)      notify-send -a "Monitors" "Profile: $next" ;;
 esac

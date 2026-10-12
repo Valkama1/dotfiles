@@ -135,6 +135,9 @@ hl.bind("F12", hl.dsp.exec_cmd(
 --- Displays ----------------------------------------------------------------
 
 hl.bind("SUPER + F10", hl.dsp.exec_cmd(SCRIPTS .. "monitor-toggle.sh"))
+-- TV with a 10-bit swapchain, for HDR games (movies use scripts/movie.sh).
+-- SUPER+F10 from there goes back to the desk.
+hl.bind("SUPER + SHIFT + F10", hl.dsp.exec_cmd(SCRIPTS .. "monitor-toggle.sh movie"))
 
 -- OLED blackout: a solid-black screen shader on every output. Pixels go dark
 -- but DPMS stays on, so nothing disconnects or reshuffles workspaces. Locked so

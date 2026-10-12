@@ -105,6 +105,15 @@ hl.window_rule({
     no_initial_focus = true,
 })
 
+-- scripts/movie.sh launches mpv with this app id: park it on its own named
+-- workspace so it is the only (fullscreen) window there, whatever workspace
+-- the preceding monitor-profile switch left active.
+hl.window_rule({
+    name  = "movie-mpv",
+    match = { class = "^(mpv-movie)$" },
+    workspace = "name:movie",
+})
+
 --- Quality of life ---------------------------------------------------------
 
 hl.window_rule({
