@@ -67,12 +67,18 @@ local host = {
 -- every popup (modeset = screen flash). With both sides at 10 bits nothing
 -- flips. SDR games in this profile would flip it the other way, so it is only
 -- entered around playback (scripts/movie.sh) or by hand (SUPER+SHIFT+F10) for
--- HDR games. cm stays "srgb": the desktop is sRGB, HDR is still on demand.
+-- HDR games.
+-- cm "hdr": the output stays in HDR (PQ) for the whole profile, SDR content
+-- is mapped into it by Hyprland. "On demand" is not enough for gamescope:
+-- nested gamescope exposes HDR to the game only if the host output already
+-- reports HDR (bExposeHDRSupport false otherwise, so Cyberpunk/Warframe grey
+-- out their HDR toggle), and Hyprland only enters HDR once a client presents
+-- HDR. Permanent HDR breaks the deadlock; mpv passes HDR10 through as before.
 local movie = { vrr = 0, ui_scale = host.profiles.tv.ui_scale }
 for _, spec in ipairs(host.profiles.tv) do
     local copy = {}
     for k, v in pairs(spec) do copy[k] = v end
-    if copy.output == "HDMI-A-1" then copy.bitdepth = 10 end
+    if copy.output == "HDMI-A-1" then copy.bitdepth = 10; copy.cm = "hdr" end
     movie[#movie + 1] = copy
 end
 host.profiles.movie = movie
