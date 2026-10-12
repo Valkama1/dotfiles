@@ -12,6 +12,8 @@
 !.zshrc
 !gamemode.ini
 !mpv/**
+!pipewire/**
+!wireplumber/**
 !/*.sh
 
 !*/
