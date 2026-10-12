@@ -43,14 +43,18 @@ return {
 
             { output = "DP-2",     disabled = true },
             { output = "HDMI-A-2", disabled = true },
-            -- HDR on demand, not desktop-wide. cm "auto" resolves to "wide" at
-            -- bitdepth 10, so the desktop stays SDR with correct colors;
-            -- render:cm_auto_hdr (conf/look.lua) switches the output to HDR
-            -- only while a fullscreen app actually presents HDR, and back on
-            -- exit. sdrbrightness/saturation apply during that window, to any
-            -- SDR surface composited alongside.
+            -- bitdepth 8 + cm srgb, same reasoning as DP-2 above. With bitdepth
+            -- 10, cm "auto" became "wide": the TV was told the signal is
+            -- BT.2020 and the desktop was converted to match, but a fullscreen
+            -- SDR game in direct scanout bypasses that conversion, so the TV
+            -- stretched its sRGB pixels to BT.2020 (oversaturated games). And
+            -- every scanout engage/disengage (a notification popup over the
+            -- game) flipped XR30<->XR24 = full HDMI modeset = screen flash.
+            -- HDR on demand still works: render:cm_auto_hdr (conf/look.lua)
+            -- switches the output to HDR only while a fullscreen app presents
+            -- HDR, and back on exit.
             { output = "HDMI-A-1", mode = "3840x2160@120", position = "auto",
-              scale = 2, cm = "auto", supports_hdr = 1, bitdepth = 10},
+              scale = 2, cm = "srgb", supports_hdr = 1, bitdepth = 8},
         },
     },
 }
