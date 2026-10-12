@@ -4,6 +4,13 @@
 #   monitor-toggle.sh            toggle: gaming <-> tv
 #   monitor-toggle.sh <profile>  jump straight to that profile
 #
+# Repeat presses: a switch holds a lock for its whole run, and a press that
+# arrives while one is in flight is dropped. A second toggle press within
+# REPEAT_WINDOW seconds re-asserts the same target instead of flipping back.
+# The TV path (4K120 through the AVR) needs several seconds to show a picture
+# after a modeset; hammering the key used to toggle it back and forth once per
+# press (10 modesets in 26 s on 2026-10-12).
+#
 # Profiles are declared in ~/.config/hypr/hosts/<hostname>.lua. This script
 # only persists the choice and reloads; lib/monitors.lua does the applying, so
 # monitor specs are never duplicated here.
@@ -27,6 +34,18 @@ GPU_PCI="0000:03:00.1"                       # RX 9070 HDMI audio function
 AVR_SINK="alsa_output.pci-0000_03_00.1.hdmi-surround-extra2"   # pinned; pin 2 = HDMI-A-1
 AVR_MATCH="marantz"                          # case-insensitive match on the ELD monitor name
 
+REPEAT_WINDOW=10                             # seconds: a repeat toggle press re-asserts, not flips
+lock_file="$state_dir/monitor-toggle.lock"
+last_file="$state_dir/monitor-toggle.last"   # "<epoch> <profile>" of the last switch
+
+# One switch at a time. fd 9 is closed again in the avr_follow subshell so the
+# background audio loop never keeps the lock.
+exec 9>"$lock_file"
+if ! flock -n 9; then
+    notify-send -a "Monitors" -t 2000 "Still switching" "Give the TV a few seconds."
+    exit 0
+fi
+
 current="gaming"
 [[ -r "$state_file" ]] && current="$(<"$state_file")"
 
@@ -40,9 +59,26 @@ else
             break
         fi
     done
+    # Pressed again shortly after a switch: the user is waiting for the TV, not
+    # asking to go back. Re-assert the previous target.
+    if [[ -r "$last_file" ]]; then
+        read -r last_ts last_profile < "$last_file"
+        if (( $(date +%s) - last_ts < REPEAT_WINDOW )) && [[ -n "$last_profile" ]]; then
+            next="$last_profile"
+        fi
+    fi
 fi
 
+printf '%s %s\n' "$(date +%s)" "$next" > "$last_file"
 printf '%s\n' "$next" > "$state_file"
+
+# Say so before the modeset: the TV shows nothing for a few seconds after it.
+case "$next" in
+    tv)     notify-send -a "Monitors" -t 6000 "Switching to the TV" "Takes a few seconds to resync. Don't press again." ;;
+    gaming) notify-send -a "Monitors" -t 4000 "Switching to the desk" "DP-2 + HDMI-A-2." ;;
+    *)      notify-send -a "Monitors" -t 4000 "Switching to $next" ;;
+esac
+
 hyprctl reload
 # This Hyprland build takes Lua dispatchers; plain "dpms on" errors (and must not abort the audio step).
 hyprctl dispatch 'hl.dsp.dpms("on")' >/dev/null 2>&1 || true
@@ -129,6 +165,7 @@ avr_follow() {
     local pidf="$state_dir/avr-follow.pid"
     [[ -r "$pidf" ]] && kill "$(<"$pidf")" 2>/dev/null
     (
+        exec 9>&-      # drop the switch lock; this loop may run for 10 min
         echo $BASHPID > "$pidf"
         local announced=0
         for _ in $(seq 1 600); do

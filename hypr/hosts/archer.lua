@@ -7,7 +7,10 @@ return {
     profiles = {
         -- Desk: main 240Hz panel plus a portrait secondary above-left.
         gaming = {
-            vrr = 0,
+            -- Adaptive sync for fullscreen windows only (2): engages in games,
+            -- never on the desktop. MangoHud fps_limit 236 keeps DP-2 inside
+            -- its VRR window. Set back to 0 if the panel flickers.
+            vrr = 2,
             ui_scale = 1,
 
             -- supports_hdr = -1: HDR is TV-only. Without it render:cm_auto_hdr
@@ -32,7 +35,7 @@ return {
             -- lib/monitors.lua as the global misc:vrr -- see the note there.
             -- The panel's VRR window is 40-120 Hz (per its EDID), so cap
             -- in-game FPS around 116 to stay inside it.
-            vrr = 0,
+            vrr = 2,
 
             -- 4K at couch distance: 1920x1080 logical. Drives monitor scale
             -- and the XWayland apps that must scale themselves.
