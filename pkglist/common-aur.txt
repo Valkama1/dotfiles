@@ -1,7 +1,5 @@
 antigravity
-cinny-desktop-bin
 claude-code
-cursor-bin
 fzf-tab
 plexamp-bin
 pwvucontrol

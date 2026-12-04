@@ -2,7 +2,6 @@ amethyst-mod-manager
 anki-bin
 antigravity
 appimagelauncher
-cinny-desktop-bin
 claude-code
 cursor-bin
 downgrade

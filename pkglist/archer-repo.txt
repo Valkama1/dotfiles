@@ -17,6 +17,7 @@ btop
 btrfs-progs
 cava
 chromium
+cinny-desktop
 cliphist
 corepack
 ddcutil

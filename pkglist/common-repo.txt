@@ -12,6 +12,7 @@ brightnessctl
 btop
 cava
 chromium
+cinny-desktop
 cliphist
 corepack
 direnv
