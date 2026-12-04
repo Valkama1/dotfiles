@@ -215,6 +215,56 @@ link_host_files() {
     done
 }
 
+#--- System files -----------------------------------------------------------
+
+# system/common/ and system/<hostname>/ mirror /. Files are COPIED (root-owned,
+# 0644) rather than linked - /etc must not depend on a user's home. Only changed
+# files are written, and only the services whose files changed are reloaded.
+install_system_files() {
+    local host dir sys_dir file rel target changed=()
+    host="$(uname -n)"
+
+    for dir in common "$host"; do
+        sys_dir="$REPO_DIR/system/$dir"
+        [[ -d "$sys_dir" ]] || continue
+        while IFS= read -r -d '' file; do
+            rel="${file#"$sys_dir"}"                    # keeps the leading /
+            target="$rel"
+            if [[ -f "$target" ]] && cmp -s "$file" "$target"; then
+                continue
+            fi
+            if (( CHECK_ONLY )); then
+                log "  would install $target"
+                diff -u "$target" "$file" 2>/dev/null | sed -n '1,20p' || true
+                continue
+            fi
+            log "  installing $target"
+            sudo install -D -m 0644 -o root -g root "$file" "$target"
+            changed+=("$target")
+        done < <(find "$sys_dir" -type f -print0)
+    done
+
+    (( ${#changed[@]} )) || { log "system files up to date"; return; }
+
+    local f
+    for f in "${changed[@]}"; do
+        case "$f" in
+            /etc/nftables.conf)
+                sudo nft -c -f /etc/nftables.conf || die "nftables.conf does not parse"
+                sudo systemctl enable nftables.service
+                sudo nft -f /etc/nftables.conf
+                log "  firewall loaded" ;;
+            /etc/ssh/sshd_config.d/*)
+                sudo sshd -t || die "sshd config does not validate"
+                systemctl is-active --quiet sshd && sudo systemctl reload sshd
+                log "  sshd reloaded" ;;
+            /etc/NetworkManager/conf.d/*)
+                sudo nmcli general reload conf
+                log "  NetworkManager config reloaded" ;;
+        esac
+    done
+}
+
 #--- Runtime state ----------------------------------------------------------
 
 setup_state() {
@@ -348,6 +398,7 @@ main() {
     link_configs
     setup_host
     link_host_files
+    install_system_files
     setup_state
     enable_services
     setup_sddm
