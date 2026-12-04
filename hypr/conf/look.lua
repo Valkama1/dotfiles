@@ -59,6 +59,12 @@ hl.config({
         new_status = "master",
     },
 
+    -- Keep a split the way SUPER+Y (togglesplit) left it; without this dwindle
+    -- re-picks side/top from the aspect ratio and undoes the toggle.
+    dwindle = {
+        preserve_split = true,
+    },
+
     misc = {
         -- Noctalia owns the wallpaper: never show the default one or the logo.
         force_default_wallpaper = 0,
@@ -77,8 +83,8 @@ hl.config({
     },
 
     cursor = {
-        -- Hide the pointer after 3 s idle (mostly for the tv profile).
-        inactive_timeout = 3,
+        -- Never auto-hide the pointer (0 = off; was 3 s for the tv profile).
+        inactive_timeout = 0,
     },
 
     ecosystem = {

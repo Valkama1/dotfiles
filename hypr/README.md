@@ -104,9 +104,11 @@ emits hyprlang, deprecated since 0.55.
 | `SUPER + R` / `V` | Noctalia launcher / clipboard |
 | `SUPER + SHIFT + V` | type the clipboard (ydotool) |
 | `SUPER + S` | scratchpad; `+SHIFT` move there |
+| `SUPER + Y` | flip split side-by-side ↔ stacked (togglesplit) |
+| `SUPER + T` / `SHIFT + T` | kitty: see-through / high contrast (kitty.conf, not Hyprland) |
 | `SUPER + Escape` | lock |
 | `SUPER + F10` | cycle monitor profile: gaming → couch → tv (audio follows, see below) |
-| `Print` / `SHIFT + Print` | save+copy / annotate in swappy |
+| `Print` / `SHIFT + Print` | save+copy / annotate in Noctalia's editor |
 
 ## Checks
 

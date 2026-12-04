@@ -18,6 +18,32 @@ hl.bind("SUPER + C", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen())
 hl.bind("SUPER + Z", hl.dsp.window.float())
 hl.bind("SUPER + P", hl.dsp.window.pseudo())
+-- Flip the focused split between side-by-side and stacked (dwindle), e.g. the
+-- two PartyDeck BO2 windows -> top/bottom like console split-screen.
+-- Not SUPER+T: kitty uses that for its see-through toggle (kitty.conf), and a
+-- Hyprland bind would swallow the key before kitty sees it.
+hl.bind("SUPER + Y", hl.dsp.layout("togglesplit"))
+
+-- Pin: keep the window visible on every workspace. Hyprland only pins floating
+-- windows, so a tiled one is floated first and re-tiled when unpinned.
+local floated_for_pin = {}
+hl.bind("SUPER + SHIFT + P", function()
+    local window = hl.get_active_window()
+    if not window then return end
+    if window.pinned then
+        hl.dispatch(hl.dsp.window.pin())
+        if floated_for_pin[window.address] then
+            hl.dispatch(hl.dsp.window.float())
+            floated_for_pin[window.address] = nil
+        end
+    else
+        if not window.floating then
+            hl.dispatch(hl.dsp.window.float())
+            floated_for_pin[window.address] = true
+        end
+        hl.dispatch(hl.dsp.window.pin())
+    end
+end)
 hl.bind("SUPER + M", hl.dsp.exit())
 
 -- Toggle gaps (inner + outer), borders and rounding. Snapshots the current
@@ -115,11 +141,12 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(SCRIPTS .. "media-key.sh prev press"), 
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(SCRIPTS .. "media-key.sh prev release"), { locked = true, release = true })
 
 --- Screenshots -------------------------------------------------------------
--- Save+copy is Noctalia's, governed by [shell.screenshot] in noctalia/shell.toml.
--- Annotation stays a script: pipe_to_command is a global policy, not per-call.
+-- Both are Noctalia's, governed by [shell.screenshot] in noctalia/shell.toml.
+-- SHIFT+Print opens the same region capture in Noctalia's annotation editor
+-- (per-call --annotate, Noctalia 5.6+; replaced the grim|swappy script).
 
 hl.bind("Print",         noctalia.dispatch("screenshot-region"))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd(SCRIPTS .. "screenshot-edit.sh"))
+hl.bind("SHIFT + Print", noctalia.dispatch("screenshot-region --annotate"))
 
 --- wftrack ----------------------------------------------------------------
 -- F12 = "read the reward screen now" (same as `wftrack trigger`). Writes to

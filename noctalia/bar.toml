@@ -16,7 +16,7 @@ radius             = 12
 capsule            = true
 background_opacity = 0.93
 
-start  = ["sysmon", "media", "hires"]
+start  = ["sysmon", "media"]
 center = ["workspaces"]
 end    = ["ip-monitor", "arch-updater", "clock", "tray", "battery", "control-center"]
 
@@ -25,11 +25,6 @@ end    = ["ip-monitor", "arch-updater", "clock", "tray", "battery", "control-cen
 [bar.default.monitor.edp1]
 match     = "eDP-1"
 thickness = 30
-
-# Sample rate / bit depth of what is playing; red = PipeWire is resampling.
-# Local plugin: ~/.local/share/noctalia/plugins/hires
-[widget.hires]
-type = "felix/hires:bar"
 
 [widget.arch-updater]
 type          = "yuuto/arch-updater:widget"

@@ -11,7 +11,12 @@ local host = {
             -- Adaptive sync for fullscreen windows only (2): engages in games,
             -- never on the desktop. MangoHud fps_limit 236 keeps DP-2 inside
             -- its VRR window. Set back to 0 if the panel flickers.
-            vrr = 2,
+            -- 2026-12-01: 0. DP-2 reports vrrCapable: no, so vrr = 2 only made
+            -- aquamarine retry and fail ("No Adaptive sync support", 672x in one
+            -- session); those failed commits are part of the DP-2 freeze chain
+            -- (memory: hyprland-dp2-freeze). Back to 2 only if hyprctl monitors
+            -- shows vrrCapable: yes for DP-2 (monitor OSD Adaptive-Sync on).
+            vrr = 0,
             ui_scale = 1,
 
             -- supports_hdr = -1: HDR is TV-only. Without it render:cm_auto_hdr
@@ -74,6 +79,9 @@ local host = {
 -- reports HDR (bExposeHDRSupport false otherwise, so Cyberpunk/Warframe grey
 -- out their HDR toggle), and Hyprland only enters HDR once a client presents
 -- HDR. Permanent HDR breaks the deadlock; mpv passes HDR10 through as before.
+-- Retested on 0.57.2 (2026-11-28), whose cm_auto_hdr offers HDR to any
+-- fullscreen surface: Warframe under gamescope on `tv` still has no HDR option,
+-- so this profile is still required for HDR games.
 local movie = { vrr = 0, ui_scale = host.profiles.tv.ui_scale }
 for _, spec in ipairs(host.profiles.tv) do
     local copy = {}

@@ -15,30 +15,28 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- Make sure to setup `mapleader` and `maplocalleader` before
--- loading lazy.nvim so that mappings are correct.
--- This is also a good place to setup other settings (vim.opt)
+-- Make sure to set mapleader and maplocalleader before loading lazy.nvim
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
--- Setup lazy.nvim
+-- Load user options, keymaps, and autocommands
+require("config.options")
+require("config.keymaps")
+require("config.autocmds")
+
+-- Setup lazy.nvim and automatically import all plugin specs from lua/plugins/
 require("lazy").setup({
   spec = {
-    -- import your plugins
-    --{ import = "plugins" },
-    {
-  "lervag/vimtex",
-  lazy = false,     -- we don't want to lazy load VimTeX
-  -- tag = "v2.15", -- uncomment to pin to a specific release
-  init = function()
-    -- VimTeX configuration goes here, e.g.
-    vim.g.vimtex_view_method = "zathura_simple"
-  end
-}
+    { import = "plugins" },
   },
-  -- Configure any other settings here. See the documentation for more details.
-  -- colorscheme that will be used when installing plugins.
-  --install = { colorscheme = { "habamax" } },
-  -- automatically check for plugin updates
-  --checker = { enabled = true },
+  defaults = {
+    lazy = false,
+  },
+  checker = {
+    enabled = true,
+    notify = false,
+  },
+  change_detection = {
+    notify = false,
+  },
 })

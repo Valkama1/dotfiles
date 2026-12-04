@@ -26,6 +26,18 @@ hl.window_rule({
     no_focus = true,
 })
 
+-- Pinned windows (SUPER+SHIFT+P) get a thicker tertiary border so a window
+-- that follows you across workspaces is easy to spot: full colour when
+-- focused, half-transparent when not. border_color takes "active inactive".
+local c_pinned     = require("lib/palette").tertiary
+local c_pinned_dim = c_pinned:gsub("^rgb%((%x+)%)$", "rgba(%180)")
+hl.window_rule({
+    name         = "pinned-border",
+    match        = { pin = true },
+    border_color = c_pinned .. " " .. c_pinned_dim,
+    border_size  = 4,
+})
+
 --- Noctalia ----------------------------------------------------------------
 
 -- Blur every Noctalia layer surface, and disable Hyprland's own layer
@@ -84,6 +96,18 @@ hl.window_rule({
     suppress_event   = "fullscreen maximize activate activatefocus",
 })
 
+-- DP-2 froze on a stale frame twice (10-21, 10-27) with Minecraft fullscreen:
+-- vrr = 2 tries to enable adaptive sync on fullscreen, DP-2 refuses ("No
+-- Adaptive sync support for output"), and the fallback modeset lands while a
+-- page-flip is pending, so the async commit never completes. Only a Hyprland
+-- restart recovers. Keep VRR and auto-HDR away from the Minecraft window.
+hl.window_rule({
+    name  = "minecraft-no-vrr",
+    match = { class = "^(com\\.mojang\\.minecraft|Minecraft.*)$" },
+    no_vrr      = true,
+    no_auto_hdr = true,
+})
+
 hl.window_rule({
     name  = "seenmate",
     match = { class = "^(SeenMate)$" },
@@ -138,8 +162,22 @@ for _, title in ipairs({ "Open File", "Save As" }) do
     })
 end
 
+--- PartyDeck split-screen ---------------------------------------------------
+-- PartyDeck runs each player in its own gamescope-kbm window; tile them flat
+-- with no border/rounding/shadow so the halves read like console split-screen.
+-- Stack them top/bottom with SUPER+Y (togglesplit) after launch.
+hl.window_rule({
+    name        = "partydeck-gamescope",
+    match       = { class = "^gamescope-kbm$" },
+    border_size = 0,
+    rounding    = 0,
+    no_shadow   = true,
+})
+
 --- Smart gaps --------------------------------------------------------------
 -- No gaps or borders when a workspace holds a single tiled or fullscreen window.
+-- Pinned windows are excluded: they count towards whichever workspace is shown,
+-- and this rule (declared later) would otherwise strip their pinned border.
 
 for _, workspace in ipairs({ "w[tv1]", "f[1]" }) do
     hl.workspace_rule({
@@ -150,7 +188,7 @@ for _, workspace in ipairs({ "w[tv1]", "f[1]" }) do
 
     hl.window_rule({
         name        = "smart-gaps-" .. workspace:gsub("[%[%]]", ""),
-        match       = { workspace = workspace },
+        match       = { workspace = workspace, pin = false },
         border_size = 0,
         rounding    = 0,
     })

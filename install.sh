@@ -1,0 +1,295 @@
+#!/usr/bin/env bash
+# Provision this Hyprland + Noctalia setup on an Arch machine.
+#
+#   ./install.sh            install everything
+#   ./install.sh --check    report what would change, touch nothing
+#
+# Idempotent: safe to re-run after a pull. Never runs as root; escalates with
+# sudo only for pacman.
+set -euo pipefail
+
+# Declared then assigned, so the command substitution's exit status is not
+# masked by `readonly` (shellcheck SC2155).
+REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly REPO_DIR
+readonly CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+readonly STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+
+# Directories this repo owns and links into place when it lives elsewhere.
+readonly MANAGED_DIRS=(hypr noctalia kitty yazi atuin nvim MangoHud sddm)
+
+# Everything the config actually calls. All in official repos - no AUR helper.
+readonly PACKAGES=(
+    hyprland                     # compositor
+    noctalia                     # shell (v5)
+    xdg-desktop-portal-hyprland  # screen sharing, file pickers
+    hyprpolkitagent              # auth prompts
+    qt6-wayland                  # Qt apps under Wayland
+    kitty                        # terminal, SUPER+Q and SUPER+E
+    yazi                         # file manager, SUPER+E
+    grim slurp swappy            # screenshot-edit.sh
+    wl-clipboard                 # SUPER+SHIFT+V paste
+    ydotool                      # SUPER+SHIFT+V typing
+    playerctl                    # media-key.sh seeking
+    brightnessctl                # brightness fallback
+    libnotify                    # notify-send, monitor-toggle.sh
+    lua                          # luac -p, config validation
+    sddm                         # display manager, noctalia-sddm theme
+    qt6-svg                      # SVG rendering in the greeter
+    qt6-virtualkeyboard          # on-screen keyboard at the login screen
+)
+
+CHECK_ONLY=0
+[[ "${1:-}" == "--check" ]] && CHECK_ONLY=1
+
+log()  { printf '\033[1;34m::\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
+
+run() {
+    if (( CHECK_ONLY )); then
+        printf '   would run: %s\n' "$*"
+    else
+        "$@"
+    fi
+}
+
+#--- Preflight --------------------------------------------------------------
+
+preflight() {
+    [[ $EUID -ne 0 ]] || die "do not run as root; sudo is used only for pacman"
+    command -v pacman >/dev/null || die "this installer is Arch-only (no pacman found)"
+    log "host: $(uname -n), repo: $REPO_DIR"
+}
+
+#--- Packages ---------------------------------------------------------------
+
+install_packages() {
+    local missing=()
+    local pkg
+    for pkg in "${PACKAGES[@]}"; do
+        pacman -Qq "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+    done
+
+    if (( ${#missing[@]} == 0 )); then
+        log "all ${#PACKAGES[@]} packages already installed"
+        return
+    fi
+
+    log "installing ${#missing[@]} missing package(s): ${missing[*]}"
+    run sudo pacman -S --needed --noconfirm "${missing[@]}"
+}
+
+#--- Config linking ---------------------------------------------------------
+
+link_configs() {
+    if [[ "$REPO_DIR" == "$CONFIG_HOME" ]]; then
+        log "repo is \$XDG_CONFIG_HOME; nothing to link"
+        return
+    fi
+
+    log "linking managed directories into $CONFIG_HOME"
+    local dir source target
+    for dir in "${MANAGED_DIRS[@]}"; do
+        source="$REPO_DIR/$dir"
+        target="$CONFIG_HOME/$dir"
+
+        [[ -d "$source" ]] || continue
+
+        if [[ -L "$target" && "$(readlink -f "$target")" == "$source" ]]; then
+            continue                              # already correct
+        fi
+
+        if [[ -e "$target" && ! -L "$target" ]]; then
+            warn "backing up existing $target -> $target.bak"
+            run mv "$target" "$target.bak"
+        fi
+
+        run mkdir -p "$CONFIG_HOME"
+        run ln -sfn "$source" "$target"
+        log "  linked $dir"
+    done
+}
+
+#--- Host monitor profile ---------------------------------------------------
+
+setup_host() {
+    local host hosts_dir host_file
+    host="$(uname -n)"
+    hosts_dir="$CONFIG_HOME/hypr/hosts"
+    host_file="$hosts_dir/$host.lua"
+
+    if [[ -f "$host_file" ]]; then
+        log "host profile exists: hosts/$host.lua"
+        return
+    fi
+
+    # Without this, lib/monitors.lua would fall back to hosts/default.lua,
+    # whose specs name this desktop's connectors - wrong on any other machine.
+    log "no host profile for '$host'; creating one that auto-detects outputs"
+    log "  edit $host_file once you know this machine's connectors:"
+    hyprctl monitors all 2>/dev/null | grep -E '^Monitor' | head -10 \
+        || log "  (Hyprland is not running; run 'hyprctl monitors all' inside a session)"
+
+    run mkdir -p "$hosts_dir"
+    if (( ! CHECK_ONLY )); then
+        cat > "$host_file" <<EOF
+-- Monitor profiles for $host.
+-- Generated by install.sh. Replace the auto profile with real connectors:
+-- run 'hyprctl monitors all' to list them.
+return {
+    default_profile = "auto",
+
+    profiles = {
+        auto = {
+            { output = "", mode = "preferred", position = "auto", scale = "auto" },
+        },
+    },
+}
+EOF
+    fi
+}
+
+#--- Runtime state ----------------------------------------------------------
+
+setup_state() {
+    log "preparing runtime directories"
+    run mkdir -p "$STATE_HOME/hypr"
+    run mkdir -p "$CONFIG_HOME/hypr/theme"
+    run mkdir -p "$HOME/Pictures/Screenshots"
+
+    # Seed the monitor profile from the host module's default.
+    local state_file="$STATE_HOME/hypr/monitor-profile"
+    if [[ ! -f "$state_file" ]]; then
+        local host_file default_profile
+        host_file="$CONFIG_HOME/hypr/hosts/$(uname -n).lua"
+        [[ -f "$host_file" ]] || host_file="$CONFIG_HOME/hypr/hosts/default.lua"
+        default_profile="$(sed -n 's/.*default_profile *= *"\([^"]*\)".*/\1/p' \
+            "$host_file" 2>/dev/null | head -1)"
+        default_profile="${default_profile:-auto}"
+        log "seeding monitor profile: $default_profile"
+        (( CHECK_ONLY )) || printf '%s\n' "$default_profile" > "$state_file"
+    fi
+}
+
+#--- Services ---------------------------------------------------------------
+
+enable_services() {
+    # ydotool needs its daemon for SUPER+SHIFT+V.
+    if systemctl --user list-unit-files ydotool.service >/dev/null 2>&1; then
+        log "enabling ydotool user service"
+        run systemctl --user enable --now ydotool.service
+    else
+        warn "no ydotool user unit found; SUPER+SHIFT+V paste may not work"
+    fi
+}
+
+#--- SDDM theme -------------------------------------------------------------
+
+setup_sddm() {
+    local setup="$CONFIG_HOME/sddm/themes/noctalia-sddm/setup.sh"
+
+    if [[ ! -x "$setup" ]]; then
+        warn "no SDDM theme installer at $setup; skipping"
+        return
+    fi
+
+    # The theme's own setup.sh is the single implementation; this is just the
+    # caller. It needs root to write /usr/share and /var/lib.
+    log "installing the noctalia-sddm greeter theme"
+    if (( CHECK_ONLY )); then
+        sudo "$setup" --check
+    else
+        sudo "$setup"
+    fi
+}
+
+#--- Theme ------------------------------------------------------------------
+
+render_theme() {
+    if ! command -v noctalia >/dev/null; then
+        warn "noctalia not on PATH; skipping theme render"
+        return
+    fi
+
+    log "rendering the Hyprland color template"
+    if noctalia msg status >/dev/null 2>&1; then
+        run noctalia msg templates-apply
+    else
+        warn "Noctalia is not running; colors render on first launch"
+    fi
+}
+
+#--- Verification -----------------------------------------------------------
+
+verify() {
+    local failures=0
+    local file
+
+    log "validating Lua"
+    while IFS= read -r -d '' file; do
+        if ! luac -p "$file" >/dev/null 2>&1; then
+            warn "  invalid Lua: $file"
+            failures=$(( failures + 1 ))
+        fi
+    done < <(find "$CONFIG_HOME/hypr" -name '*.lua' -not -path '*/theme/*' -print0)
+
+    if command -v shellcheck >/dev/null; then
+        log "validating shell scripts"
+        while IFS= read -r -d '' file; do
+            if ! shellcheck "$file" >/dev/null 2>&1; then
+                warn "  shellcheck failed: $file"
+                failures=$(( failures + 1 ))
+            fi
+        done < <(find "$CONFIG_HOME/hypr/scripts" "$CONFIG_HOME/noctalia/hooks" \
+                      "$CONFIG_HOME/sddm" -name '*.sh' -print0 2>/dev/null)
+    else
+        warn "shellcheck not installed; skipping shell lint"
+    fi
+
+    log "validating Noctalia config"
+    if command -v noctalia >/dev/null && ! noctalia config validate >/dev/null 2>&1; then
+        warn "  noctalia config validate reported problems"
+        failures=$(( failures + 1 ))
+    fi
+
+    if hyprctl version >/dev/null 2>&1; then
+        log "reloading Hyprland"
+        run hyprctl reload
+        local errors
+        errors="$(hyprctl configerrors 2>/dev/null)"
+        if [[ -n "$errors" ]]; then
+            warn "  config errors: $errors"
+            failures=$(( failures + 1 ))
+        fi
+    fi
+
+    if (( failures )); then
+        die "$failures verification failure(s)"
+    fi
+    log "all checks passed"
+}
+
+#--- Main -------------------------------------------------------------------
+
+main() {
+    preflight
+    install_packages
+    link_configs
+    setup_host
+    setup_state
+    enable_services
+    setup_sddm
+    render_theme
+    verify
+
+    log "done."
+    if (( CHECK_ONLY )); then
+        log "this was --check; nothing was modified"
+    else
+        log "log out and back in to start the session."
+        log "note: noctalia-shell (v4) is left installed as a rollback path."
+    fi
+}
+
+main "$@"
