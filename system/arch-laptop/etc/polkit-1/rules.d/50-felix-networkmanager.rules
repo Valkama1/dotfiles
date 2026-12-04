@@ -1,0 +1,14 @@
+// arch-laptop (dotfiles system/arch-laptop): let felix manage NetworkManager connections
+// from outside the active desktop session. The NM dispatcher hook 60-proton-away runs
+// proton-vpn-cli as felix via runuser; NM's default policy only allows *active* sessions,
+// so `protonvpn connect` (creates + activates a WireGuard connection) was refused there,
+// while the same command in a terminal worked. felix is in wheel and could do this with sudo.
+polkit.addRule(function (action, subject) {
+    if (subject.user === "felix" &&
+        (action.id === "org.freedesktop.NetworkManager.network-control" ||
+         action.id === "org.freedesktop.NetworkManager.settings.modify.own" ||
+         action.id === "org.freedesktop.NetworkManager.settings.modify.system" ||
+         action.id === "org.freedesktop.NetworkManager.enable-disable-network")) {
+        return polkit.Result.YES;
+    }
+});
