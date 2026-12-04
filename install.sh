@@ -150,6 +150,40 @@ EOF
     fi
 }
 
+#--- Per-host files ---------------------------------------------------------
+
+# hosts/<hostname>/ mirrors $HOME. Every file in it is symlinked to the same
+# path under $HOME on that host only - hardware-specific audio rules, scripts
+# that only make sense on one machine. The link targets are listed in
+# .gitignore so the shared tree never tracks them.
+link_host_files() {
+    local host host_dir file rel target
+    host="$(uname -n)"
+    host_dir="$REPO_DIR/hosts/$host"
+
+    if [[ ! -d "$host_dir" ]]; then
+        log "no per-host files for '$host'"
+        return
+    fi
+
+    log "linking per-host files from hosts/$host"
+    while IFS= read -r -d '' file; do
+        rel="${file#"$host_dir"/}"
+        target="$HOME/$rel"
+
+        if [[ -L "$target" && "$(readlink -f "$target")" == "$file" ]]; then
+            continue                              # already correct
+        fi
+        if [[ -e "$target" && ! -L "$target" ]]; then
+            warn "backing up existing $target -> $target.bak"
+            run mv "$target" "$target.bak"
+        fi
+        run mkdir -p "$(dirname "$target")"
+        run ln -sfn "$file" "$target"
+        log "  linked ~/$rel"
+    done < <(find "$host_dir" -type f -print0)
+}
+
 #--- Runtime state ----------------------------------------------------------
 
 setup_state() {
@@ -277,6 +311,7 @@ main() {
     install_packages
     link_configs
     setup_host
+    link_host_files
     setup_state
     enable_services
     setup_sddm

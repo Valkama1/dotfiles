@@ -42,3 +42,10 @@ noctalia/settings.json
 *.bak
 *.bak-*
 noctalia/generated/
+
+# Per-host files live in hosts/<hostname>/ (mirrors $HOME); install.sh symlinks
+# them into place on that host only. Never track the symlinks themselves.
+!hosts/**
+wireplumber/wireplumber.conf.d/50-gpu-hdmi-avr.conf
+wireplumber/wireplumber.conf.d/51-fallback-sinks.conf
+pipewire/pipewire-pulse.conf.d/70-block-mic-volume.conf
