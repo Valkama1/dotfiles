@@ -2,6 +2,7 @@ anki
 lib32-vulkan-radeon
 pacman-contrib
 power-profiles-daemon
+proton-vpn-cli
 rink
 smartmontools
 steam
