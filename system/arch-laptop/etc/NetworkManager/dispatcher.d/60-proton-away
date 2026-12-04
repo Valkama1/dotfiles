@@ -1,0 +1,50 @@
+#!/bin/sh
+# arch-laptop (dotfiles system/arch-laptop): Proton VPN on every network except home.
+# Away (work Wi-Fi, hotspots, ...) -> `protonvpn connect`; on the home Wi-Fi -> disconnect.
+# Uses proton-vpn-cli as the logged-in user (it needs that user's session bus and the
+# keyring-stored session from `protonvpn signin`). Does nothing while nobody is logged
+# in, or while the Proton GUI runs (CLI and GUI cannot run at the same time).
+# Tailscale keeps working next to it (50-tailscale-home-routes handles home access).
+HOME_SSIDS="haggan"
+VPN_USER="felix"
+COUNTRY="SE"                     # fastest server in this country; "" = fastest anywhere
+
+# Only real uplinks: Proton's own tunnel and tailscale0 coming up must not re-trigger this.
+# connectivity-change (no interface) also counts: e.g. after logging in to a captive portal.
+case "$2" in
+    up|down)
+        type=$(nmcli -g GENERAL.TYPE device show "$1" 2>/dev/null)
+        case "$type" in wifi|ethernet) ;; *) exit 0 ;; esac ;;
+    connectivity-change) ;;
+    *) exit 0 ;;
+esac
+
+uid=$(id -u "$VPN_USER" 2>/dev/null) || exit 0
+[ -S "/run/user/$uid/bus" ] || exit 0
+pvpn() {
+    runuser -u "$VPN_USER" -- env HOME="/home/$VPN_USER" USER="$VPN_USER" PATH=/usr/bin \
+        XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        protonvpn "$@"
+}
+log() { logger -t proton-away "$*"; }
+
+at_home=no
+for ssid in $(nmcli -t -f active,ssid device wifi 2>/dev/null | sed -n 's/^yes://p'); do
+    for h in $HOME_SSIDS; do [ "$ssid" = "$h" ] && at_home=yes; done
+done
+online=$(nmcli -t -f CONNECTIVITY general 2>/dev/null)   # full / portal / limited / none / unknown
+
+status=$(pvpn status 2>&1)
+case "$status" in *"GUI"*|*"desktop app"*) log "Proton GUI running, leaving the VPN alone"; exit 0 ;; esac
+
+if [ "$at_home" = yes ]; then
+    case "$status" in *Disconnected*) ;; *) log "home Wi-Fi: disconnecting"; pvpn disconnect >/dev/null 2>&1 ;; esac
+elif [ "$online" = full ] || [ "$online" = unknown ]; then   # not "portal"/"limited": pass the captive portal first
+    case "$status" in
+        *Disconnected*)
+            log "away ($1): connecting${COUNTRY:+ to $COUNTRY}"
+            if [ -n "$COUNTRY" ]; then pvpn connect --country "$COUNTRY" >/dev/null 2>&1
+            else pvpn connect >/dev/null 2>&1; fi
+            log "result: $(pvpn status 2>&1 | head -1)" ;;
+    esac
+fi
