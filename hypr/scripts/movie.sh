@@ -36,7 +36,7 @@ wait_format() {  # $1 = expected DRM format; up to 25 s
   # scanout it reads the game's 8-bit, not the swapchain. Keep the empty
   # "movie" workspace focused while measuring so the compositor's own
   # buffer is what is on the plane.
-  local i; for i in $(seq 1 25); do
+  local _; for _ in $(seq 1 25); do
     focus_ws '"name:movie"'
     [ "$(tv_format)" = "$1" ] && return 0; sleep 1
   done; return 1

@@ -22,7 +22,7 @@ fail() { printf '\033[1;31mFAIL\033[0m %s\n     expected %q, got %q\n' "$1" "$2"
 
 check() {
     local name="$1" expected="$2" actual="$3"
-    [[ "$actual" == "$expected" ]] && pass "$name" || fail "$name" "$expected" "$actual"
+    if [[ "$actual" == "$expected" ]]; then pass "$name"; else fail "$name" "$expected" "$actual"; fi
 }
 
 # Build a fixture root. Args are "relative/path:content" pairs.

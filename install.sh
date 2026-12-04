@@ -306,7 +306,8 @@ verify() {
     if command -v shellcheck >/dev/null; then
         log "validating shell scripts"
         while IFS= read -r -d '' file; do
-            if ! shellcheck "$file" >/dev/null 2>&1; then
+            # -x from the script's own directory so `source ./lib.sh` is followed.
+            if ! (cd "$(dirname "$file")" && shellcheck -x "$(basename "$file")") >/dev/null 2>&1; then
                 warn "  shellcheck failed: $file"
                 failures=$(( failures + 1 ))
             fi

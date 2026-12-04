@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for reading SDDM's merged configuration.
 # Sourced by setup.sh and uninstall.sh; not executable on its own.
 #
