@@ -1,0 +1,25 @@
+#!/bin/sh
+# arch-laptop (dotfiles system/arch-laptop): accept the homelab's Tailscale subnet routes
+# (10.10.10/20/69.0/24, 10.10.40.1) only AWAY from home. On the home Wi-Fi the laptop
+# reaches those networks directly; through the tunnel pfSense step 62 only allows
+# Traefik/Plex/DNS, so Syncthing to docker-host would break at home. Tailscale's split DNS
+# (haggan.me / haggan.internal -> 10.10.40.1) goes the same way: away it needs the tunnel,
+# at home pfSense's own resolver answers those names, so tailnet DNS is switched off there.
+# NetworkManager runs this as root on every connectivity change.
+HOME_SSIDS="haggan"
+
+case "$2" in up|down|connectivity-change) ;; *) exit 0 ;; esac
+command -v tailscale >/dev/null || exit 0
+
+at_home=no
+for ssid in $(nmcli -t -f active,ssid device wifi 2>/dev/null | sed -n 's/^yes://p'); do
+    for h in $HOME_SSIDS; do [ "$ssid" = "$h" ] && at_home=yes; done
+done
+
+if [ "$at_home" = yes ]; then
+    away=false
+else
+    away=true
+fi
+tailscale set --accept-routes="$away" --accept-dns="$away"
+logger -t tailscale-home-routes "at_home=$at_home -> accept-routes/accept-dns=$away"

@@ -239,7 +239,9 @@ install_system_files() {
                 continue
             fi
             log "  installing $target"
-            sudo install -D -m 0644 -o root -g root "$file" "$target"
+            local mode=0644
+            [[ -x "$file" ]] && mode=0755             # e.g. NetworkManager dispatcher scripts
+            sudo install -D -m "$mode" -o root -g root "$file" "$target"
             changed+=("$target")
         done < <(find "$sys_dir" -type f -print0)
     done
@@ -258,6 +260,8 @@ install_system_files() {
                 sudo sshd -t || die "sshd config does not validate"
                 systemctl is-active --quiet sshd && sudo systemctl reload sshd
                 log "  sshd reloaded" ;;
+            /etc/NetworkManager/dispatcher.d/*)
+                log "  NetworkManager hook installed (runs on the next network change)" ;;
             /etc/NetworkManager/conf.d/*)
                 sudo nmcli general reload conf
                 log "  NetworkManager config reloaded" ;;
