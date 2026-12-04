@@ -1,5 +1,4 @@
 amethyst-mod-manager
-anki-bin
 antigravity
 appimagelauncher
 claude-code

@@ -1,0 +1,11 @@
+anki
+lib32-vulkan-radeon
+pacman-contrib
+power-profiles-daemon
+rink
+smartmontools
+steam
+tailscale
+vulkan-radeon
+zathura
+zathura-pdf-poppler

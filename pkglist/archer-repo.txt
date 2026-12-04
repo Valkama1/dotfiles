@@ -2,6 +2,7 @@ adw-gtk-theme
 age
 amd-ucode
 android-tools
+anki
 atuin
 audacity
 base
