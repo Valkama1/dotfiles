@@ -7,7 +7,7 @@
 #                               the optional polkit keep-auth rule is opt-in.
 #   3ri4ng0ld/ip-monitor 0.0.1  runs only `ip -4 -o addr show` / `ip route show`.
 # Runtime enable state also lives in plugins.json (noctalia msg plugins enable).
-enabled     = ["yuuto/arch-updater", "3ri4ng0ld/ip-monitor"]   # felix/hires (local, ~/.local/share/noctalia/plugins/hires) disabled 2026-10-18
+enabled     = ["noctalia/wallhaven", "yuuto/arch-updater", "3ri4ng0ld/ip-monitor"]   # felix/hires (local, ~/.local/share/noctalia/plugins/hires) disabled 2026-10-18
 auto_update = "all"
 
 [[plugins.source]]

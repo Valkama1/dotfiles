@@ -11,14 +11,18 @@ order = ["default"]
 position           = "top"
 enabled            = true
 thickness          = 34
-reserve_space      = true
+reserve_space      = false
 radius             = 12
 capsule            = true
 background_opacity = 0.93
+auto_hide          = true
+margin_ends        = 0
+radius_top_left    = 0
+radius_top_right   = 0
 
 start  = ["sysmon", "media"]
 center = ["workspaces"]
-end    = ["ip-monitor", "arch-updater", "clock", "tray", "battery", "control-center"]
+end    = ["keyboard_layout", "clock", "tray", "battery", "control-center"]
 
 # The laptop panel is 2.8K at 1.5x; nudge the bar down slightly so it matches
 # the desk monitors optically.

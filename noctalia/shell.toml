@@ -1,5 +1,6 @@
 [shell]
-font_family        = "Lato"
+font_family        = "Noto Sans"
+external_ip_enabled = true
 clipboard_enabled  = true
 polkit_agent       = true
 avatar_path        = "~/Documents/avatar.jpg"
@@ -14,3 +15,12 @@ copy_to_clipboard = true
 freeze_screen     = true
 show_cursor       = false
 pipe_to_command   = false
+
+[shell.animation]
+speed = 1.5
+
+[shell.launcher]
+categories = false
+
+[shell.screen_corners]
+size = 100

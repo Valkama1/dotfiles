@@ -1,0 +1,34 @@
+# Control center, dock, location and bar-widget settings - the portable part of
+# what the GUI wrote to ~/.local/state/noctalia/settings.toml on archer (12-04).
+# Desktop/lock-screen widget placement is per output and stays in that GUI file.
+
+[control_center]
+hidden_tabs = ["screen-time"]
+
+[control_center.calendar]
+show_week_numbers = true
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[dock]
+enabled            = true
+auto_hide          = true
+background_opacity = 0.0
+inactive_opacity   = 0.65
+reserve_space      = false
+
+[location]
+auto_locate = true
+
+[widget.audio_visualizer]
+bands    = 20
+mirrored = false
+width    = 78
+
+[widget.media]
+show_progress = true
+title_scroll  = "always"

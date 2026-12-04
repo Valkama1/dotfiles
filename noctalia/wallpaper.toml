@@ -5,3 +5,29 @@
 enabled   = true
 directory = "~/Pictures/Wallpapers"
 fill_mode = "crop"
+
+# Paths under ~/Pictures/Wallpapers (Syncthing-shared) so they work on every host.
+# Per-monitor picks ([wallpaper.monitors.<output>]) stay in the GUI layer:
+# ~/.local/state/noctalia/settings.toml, per machine.
+transition = ["diamond", "golden", "honeycomb", "melt", "pixel"]
+
+[wallpaper.default]
+path = "~/Pictures/Wallpapers/wallhaven-mlre19.jpg"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/wallhaven-3qwx1v-indigo.jpg"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/wallhaven-qrgr1r.jpg"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/wallhaven-q22r57.png"
+
+[[wallpaper.favorite]]
+palette_source   = "wallpaper"
+path             = "~/Pictures/Wallpapers/wallhaven-zp23dj-grey-shirt-white-dusk-glow-pink-bulge.jpg"
+theme_mode       = "dark"
+wallpaper_scheme = "vibrant"
+
+[[wallpaper.favorite]]
+path = "~/Pictures/Wallpapers/wallhaven-mlre19.jpg"

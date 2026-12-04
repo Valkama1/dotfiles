@@ -4,8 +4,8 @@ enable_community_templates = true
 
 # Only apps actually installed on this machine. Ids are the ones
 # `noctalia theme --list-templates` prints, not v4's catalogue names.
-builtin_ids   = ["cava", "gtk3", "gtk4", "kcolorscheme", "kitty", "qt", "starship"]
-community_ids = ["discord", "hyprtoolkit", "spicetify", "yazi", "zen-browser"]
+builtin_ids   = ["btop", "cava", "gtk3", "gtk4", "kcolorscheme", "kitty", "qt", "starship"]
+community_ids = ["antigravity", "bat", "claude-code", "discord", "hyprtoolkit", "papirus-icons", "spicetify", "yazi", "zen-browser"]
 
 # Renders the live palette into a Lua table Hyprland can load, then reloads
 # the compositor so borders follow the wallpaper. The built-in `hyprland`
