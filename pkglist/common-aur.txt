@@ -1,0 +1,16 @@
+antigravity
+cinny-desktop-bin
+claude-code
+cursor-bin
+fzf-tab
+plexamp-bin
+pwvucontrol
+qt6ct-kde
+rose-pine-cursor
+rose-pine-hyprcursor
+spicetify-cli
+spotify
+ttf-material-symbols-variable-git
+vesktop
+visual-studio-code-bin
+zen-browser-bin

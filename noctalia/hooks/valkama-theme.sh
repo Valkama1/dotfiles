@@ -1,4 +1,6 @@
 #!/bin/sh
+# archer only: another machine must not push its wallpaper colours to docker-host / valkama.dev.
+[ "$(uname -n)" = archer ] || exit 0
 # Noctalia post_hook (theme.toml [theme.templates.user.valkama]): push the desktop
 # palette to valkama.dev. Installed to ~/.config/noctalia/hooks/valkama-theme.sh;
 # source lives in the portfolio repo (deploy/theme/).

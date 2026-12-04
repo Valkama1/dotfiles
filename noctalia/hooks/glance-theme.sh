@@ -1,4 +1,6 @@
 #!/bin/sh
+# archer only: another machine must not push its wallpaper colours to docker-host / valkama.dev.
+[ "$(uname -n)" = archer ] || exit 0
 # Noctalia post_hook (theme.toml [theme.templates.user.glance]): turn the rendered palette into Glance's
 # theme (HSL "H S L") and copy it to docker-host, where /srv/glance/config/theme.yml is included by
 # glance.yml and Glance auto-reloads. Runs detached so Noctalia never waits on the network.

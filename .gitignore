@@ -17,6 +17,25 @@
 !pipewire/**
 !wireplumber/**
 !/*.sh
+!pkglist/**
+!starship.toml
+!gtk-3.0/**
+!gtk-4.0/**
+!qt5ct/**
+!qt6ct/**
+!Kvantum/**
+!fontconfig/**
+!mimeapps.list
+!user-dirs.dirs
+!user-dirs.locale
+!git/**
+!lazygit/**
+!bat/**
+!btop/**
+!zellij/**
+!superfile/**
+!cava/**
+!swappy/**
 
 !*/
 
@@ -49,3 +68,16 @@ noctalia/generated/
 wireplumber/wireplumber.conf.d/50-gpu-hdmi-avr.conf
 wireplumber/wireplumber.conf.d/51-fallback-sinks.conf
 pipewire/pipewire-pulse.conf.d/70-block-mic-volume.conf
+
+# Rendered by Noctalia from the wallpaper on every machine (theme.toml builtin_ids)
+gtk-3.0/noctalia*.css
+gtk-4.0/noctalia*.css
+gtk-3.0/matugen.css
+gtk-4.0/matugen.css
+qt5ct/colors/
+qt6ct/colors/
+cava/themes/noctalia
+bat/themes/noctalia.tmTheme
+btop/themes/noctalia.theme
+# Written by Hyprland itself when the config is Lua
+hypr/hyprland.conf

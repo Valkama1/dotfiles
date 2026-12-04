@@ -18,7 +18,8 @@ readonly STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 # Directories this repo owns and links into place when it lives elsewhere.
 readonly MANAGED_DIRS=(hypr noctalia kitty yazi atuin nvim MangoHud sddm)
 
-# Everything the config actually calls. All in official repos - no AUR helper.
+# The floor: everything the config itself calls (all official repos). The
+# full sets live in pkglist/ - see install_packages.
 readonly PACKAGES=(
     hyprland                     # compositor
     noctalia                     # shell (v5)
@@ -64,20 +65,47 @@ preflight() {
 
 #--- Packages ---------------------------------------------------------------
 
-install_packages() {
-    local missing=()
-    local pkg
-    for pkg in "${PACKAGES[@]}"; do
-        pacman -Qq "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
-    done
+# Package lists live in pkglist/: common-{repo,aur}.txt for every machine,
+# plus <hostname>-{repo,aur}.txt for that host only (archer's are a snapshot of
+# everything installed there). PACKAGES above is the floor the config itself
+# calls and is always included. One name per line; # comments allowed.
+read_list() {
+    [[ -f "$1" ]] || return 0
+    sed -e 's/#.*//' -e 's/[[:space:]]//g' "$1" | grep -v '^$' || true
+}
 
-    if (( ${#missing[@]} == 0 )); then
-        log "all ${#PACKAGES[@]} packages already installed"
-        return
+install_packages() {
+    local host repo_pkgs aur_pkgs missing_repo=() missing_aur=() pkg helper=""
+    host="$(uname -n)"
+    mapfile -t repo_pkgs < <( { printf '%s\n' "${PACKAGES[@]}"
+                                read_list "$REPO_DIR/pkglist/common-repo.txt"
+                                read_list "$REPO_DIR/pkglist/$host-repo.txt"; } | sort -u)
+    mapfile -t aur_pkgs  < <( { read_list "$REPO_DIR/pkglist/common-aur.txt"
+                                read_list "$REPO_DIR/pkglist/$host-aur.txt"; } | sort -u)
+
+    for pkg in "${repo_pkgs[@]}"; do pacman -Qq "$pkg" >/dev/null 2>&1 || missing_repo+=("$pkg"); done
+    for pkg in "${aur_pkgs[@]}";  do pacman -Qq "$pkg" >/dev/null 2>&1 || missing_aur+=("$pkg");  done
+
+    if (( ${#missing_repo[@]} == 0 )); then
+        log "all ${#repo_pkgs[@]} repo packages installed"
+    else
+        log "installing ${#missing_repo[@]} repo package(s): ${missing_repo[*]}"
+        # No --noconfirm: a conflict (e.g. a package another one replaces) needs a human answer.
+        run sudo pacman -S --needed "${missing_repo[@]}"
     fi
 
-    log "installing ${#missing[@]} missing package(s): ${missing[*]}"
-    run sudo pacman -S --needed --noconfirm "${missing[@]}"
+    if (( ${#missing_aur[@]} == 0 )); then
+        log "all ${#aur_pkgs[@]} AUR packages installed"
+        return
+    fi
+    command -v paru >/dev/null && helper=paru
+    [[ -z "$helper" ]] && command -v yay >/dev/null && helper=yay
+    if [[ -z "$helper" ]]; then
+        warn "no AUR helper (paru/yay); install these by hand: ${missing_aur[*]}"
+        return
+    fi
+    log "installing ${#missing_aur[@]} AUR package(s) with $helper: ${missing_aur[*]}"
+    run "$helper" -S --needed "${missing_aur[@]}"
 }
 
 #--- Config linking ---------------------------------------------------------
@@ -152,36 +180,39 @@ EOF
 
 #--- Per-host files ---------------------------------------------------------
 
-# hosts/<hostname>/ mirrors $HOME. Every file in it is symlinked to the same
-# path under $HOME on that host only - hardware-specific audio rules, scripts
+# hosts/common/ and hosts/<hostname>/ mirror $HOME. Every file in common/ is
+# symlinked to the same path under $HOME on every machine, every file in
+# <hostname>/ on that host only - hardware-specific audio rules, scripts
 # that only make sense on one machine. The link targets are listed in
 # .gitignore so the shared tree never tracks them.
 link_host_files() {
-    local host host_dir file rel target
+    local host dir host_dir file rel target
     host="$(uname -n)"
-    host_dir="$REPO_DIR/hosts/$host"
 
-    if [[ ! -d "$host_dir" ]]; then
-        log "no per-host files for '$host'"
-        return
-    fi
-
-    log "linking per-host files from hosts/$host"
-    while IFS= read -r -d '' file; do
-        rel="${file#"$host_dir"/}"
-        target="$HOME/$rel"
-
-        if [[ -L "$target" && "$(readlink -f "$target")" == "$file" ]]; then
-            continue                              # already correct
+    for dir in common "$host"; do
+        host_dir="$REPO_DIR/hosts/$dir"
+        if [[ ! -d "$host_dir" ]]; then
+            log "no per-host files in hosts/$dir"
+            continue
         fi
-        if [[ -e "$target" && ! -L "$target" ]]; then
-            warn "backing up existing $target -> $target.bak"
-            run mv "$target" "$target.bak"
-        fi
-        run mkdir -p "$(dirname "$target")"
-        run ln -sfn "$file" "$target"
-        log "  linked ~/$rel"
-    done < <(find "$host_dir" -type f -print0)
+
+        log "linking files from hosts/$dir"
+        while IFS= read -r -d '' file; do
+            rel="${file#"$host_dir"/}"
+            target="$HOME/$rel"
+
+            if [[ -L "$target" && "$(readlink -f "$target")" == "$file" ]]; then
+                continue                          # already correct
+            fi
+            if [[ -e "$target" && ! -L "$target" ]]; then
+                warn "backing up existing $target -> $target.bak"
+                run mv "$target" "$target.bak"
+            fi
+            run mkdir -p "$(dirname "$target")"
+            run ln -sfn "$file" "$target"
+            log "  linked ~/$rel"
+        done < <(find "$host_dir" -type f -print0)
+    done
 }
 
 #--- Runtime state ----------------------------------------------------------
