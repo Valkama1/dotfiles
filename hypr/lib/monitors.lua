@@ -107,8 +107,17 @@ function M.set_internal(enabled)
     end
     if enabled then
         hl.monitor(internal)
-    else
-        hl.monitor({ output = internal.output, disabled = true })
+        return
+    end
+    -- Lid closed: only go "docked" when another output is active. Undocked,
+    -- logind suspends on lid close anyway, and the lid-open switch event can be
+    -- missed across suspend - the panel would then stay off with no screen at
+    -- all (arch-laptop, 12-04). get_monitors() lists active outputs only.
+    for _, m in ipairs(hl.get_monitors()) do
+        if m.name ~= internal.output then
+            hl.monitor({ output = internal.output, disabled = true })
+            return
+        end
     end
 end
 
