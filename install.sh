@@ -290,6 +290,22 @@ setup_state() {
 #--- Services ---------------------------------------------------------------
 
 enable_services() {
+    # System units the desktop relies on, enabled only when their package is
+    # installed. A fresh install has none of them on (12-04 reinstall: no
+    # greeter, no Bluetooth, no power profiles, no Tailscale after install.sh).
+    local unit
+    for unit in sddm.service bluetooth.service power-profiles-daemon.service tailscaled.service; do
+        systemctl list-unit-files "$unit" >/dev/null 2>&1 || continue
+        systemctl is-enabled --quiet "$unit" 2>/dev/null && continue
+        log "enabling $unit"
+        run sudo systemctl enable "$unit"
+    done
+    if systemctl --user list-unit-files syncthing.service >/dev/null 2>&1 \
+        && ! systemctl --user is-enabled --quiet syncthing.service 2>/dev/null; then
+        log "enabling syncthing user service"
+        run systemctl --user enable --now syncthing.service
+    fi
+
     # ydotool needs its daemon for SUPER+SHIFT+V.
     if systemctl --user list-unit-files ydotool.service >/dev/null 2>&1; then
         log "enabling ydotool user service"
