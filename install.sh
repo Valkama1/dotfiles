@@ -263,7 +263,11 @@ setup_sddm() {
     # caller. It needs root to write /usr/share and /var/lib.
     log "installing the noctalia-sddm greeter theme"
     if (( CHECK_ONLY )); then
-        sudo "$setup" --check
+        # -n: never prompt. A --check run without a terminal (or a cached
+        # sudo ticket) would otherwise count as failed logins - three of
+        # those and pam_faillock locks the account for 10 minutes.
+        sudo -n "$setup" --check 2>/dev/null \
+            || warn "skipping the greeter check (needs a cached sudo ticket; run 'sudo -v' first)"
     else
         sudo "$setup"
     fi
